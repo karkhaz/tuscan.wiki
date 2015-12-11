@@ -1,15 +1,21 @@
-# Corpus-based toolchain comparison: Design Document
+= Corpus-based toolchain comparison: Design Document
+Kareem Khazem
+:toc:
+:toc-placement: preamble
 
 We intend to investigate the viability of compiling thousands of
 software packages with one or more alternative toolchains (C library &
 compiler).
 
-## Background & Overview
+toc::[]
+
+== Background & Overview
 
 When providing an SDK to developers, one must decide on what toolchains
 the SDK supports. It is important to consider the pros and cons of each
 toolchain, but there is a lack of empirical data to help with making
-this decision (but see for example [this comparison][libc-compare]).
+this decision (but see for example
+http://www.etalabs.net/compare_libcs.html[this comparison]).
 This is especially important when the SDK targets legacy code (for
 example, if we wish to port legacy code to NaCl); much
 currently-existing code makes non-portable assumptions about the choice
@@ -20,37 +26,31 @@ from using various toolchains to compile various software under various
 configurations. The factors that we shall vary across builds are:
 
 * C library + compiler
-    * [GNU C library][glibc]
-    * [Bionic][bionic]
-    * [musl][musl]
-    * [Newlib][newlib]
-    * [uClibc][uclibc]
-    * [diet libc][diet-libc]
+** http://www.gnu.org/software/libc/[GNU C Library]
+** https://github.com/android/platform_bionic[Bionic]
+** http://www.musl-libc.org/[muscl]
+** https://sourceware.org/newlib/[Newlib]
+** http://www.uclibc.org/[uClibc]
+** http://www.fefe.de/dietlibc/[diet libc]
 * Cross-compilation
-    * Compiling for `{x86,ARM}_{32,64}`
+** Compiling for `{x86,ARM}_{32,64}`
 * Cross-platform
 * Static vs. dynamic linking
 
-[libc-compare]: http://www.etalabs.net/compare_libcs.html
-[glibc]: http://www.gnu.org/software/libc/
-[bionic]: https://github.com/android/platform_bionic
-[musl]: http://www.musl-libc.org/
-[newlib]: https://sourceware.org/newlib/
-[uclibc]: http://www.uclibc.org/
-[diet-libc]: http://www.fefe.de/dietlibc/
 
-## Experimental Set-Up
+== Experimental Set-Up
 
-We shall attempt to build all software on [Arch Linux][arch] under the
-various configurations described above. Arch provides over [7,500
-software][arch-packages] packages in its official repositories, all of
-which can be built from source using the [Arch Build System (ABS)][abs].
+We shall attempt to build all software on
+https://archlinux.org/[Arch Linux]
+under the
+various configurations described above. Arch provides over
+https://www.archlinux.org/packages/[7,500]
+packages in its official repositories, all of
+which can be built from source using the
+https://wiki.archlinux.org/index.php/Arch_Build_System[Arch Build
+System] (ABS).
 
-[arch]: https://archlinux.org/
-[arch-packages]: https://www.archlinux.org/packages/
-[abs]: https://wiki.archlinux.org/index.php/Arch_Build_System
-
-### Arch Linux container
+=== Arch Linux container
 
 Our stages run in containers based on a standard Arch Linux image. The
 container is augmented by the provision of several data-only containers,
@@ -78,13 +78,13 @@ which are mounted on the following directories:
   depends on it.
 
 
-### Package build order & toolchain considerations
+=== Package build order & toolchain considerations
 
 For this discussion, let us assume that we have the following packages:
 
 * bar, which provides:
-    * a binary to be installed as `/usr/bin/bar.exe`
-    * a shared library to be installed as `/usr/lib/libbar.so`
+** a binary to be installed as `/usr/bin/bar.exe`
+** a shared library to be installed as `/usr/lib/libbar.so`
 * foo, which has a makedependency on bar.
 
 Arch Linux does not distinguish between two kinds of makedependency. foo
@@ -115,12 +115,12 @@ toolchain build of foo.
   toolchain build of bar must happen before the toolchain build of foo.
 
 
-### Filesystem
+=== Filesystem
 
 The above discussion informs the following mandates for the filesystem
 of our build containers:
 
-* There shall be only one directory for binaries--`/usr/bin`---and this
+* There shall be only one directory for binaries---`/usr/bin`---and this
   shall only contain binaries from official Arch packages. There is no
   need to keep binaries from toolchain builds, since we never run
   these---so they may be discarded after being built.
@@ -135,7 +135,7 @@ of our build containers:
     and `-L`.
 
 
-### Packaging
+=== Packaging
 
 Arch packages are simply tarballs containing files to install in a
 hierarchy that mirrors that of the installation location. (This isn’t
@@ -154,25 +154,25 @@ following operations on that archive:
 
 Thus, from a toolchain-built package that looks like this:
 
-    bar.pkg.tar.xz
-    \_ usr
-        \_ lib
-        |   \_ libbar.so   # Toolchain-built shared library
-        \_ bin
-            \_ bar.exe     # Toolchain-built binary
+ bar.pkg.tar.xz
+ \_ usr
+     \_ lib
+     |   \_ libbar.so   # Toolchain-built shared library
+     \_ bin
+         \_ bar.exe     # Toolchain-built binary
 
 we end up with a ‘hybrid package’ like this:
 
-    bar.pkg.tar.xz
-    \_ usr
-    |   \_ lib
-    |   |   \_ libbar.so   # Official Arch shared library
-    |   \_ bin
-    |       \_ bar.exe     # Official Arch binary
-    \_ toolchain_repo
-        \_ usr
-            \_ lib
-               \_ libbar.so # Toolchain-built shared library
+ bar.pkg.tar.xz
+ \_ usr
+ |   \_ lib
+ |   |   \_ libbar.so   # Official Arch shared library
+ |   \_ bin
+ |       \_ bar.exe     # Official Arch binary
+ \_ toolchain_repo
+     \_ usr
+         \_ lib
+            \_ libbar.so # Toolchain-built shared library
 
 This means that, when trying to build foo, we notice that bar is a
 makedependency and install its ‘hybrid package’; this takes care of both
@@ -180,7 +180,7 @@ the case where foo needs to run `bar.exe`, and the case where foo needs
 to link against `libbar.so`.
 
 
-### Skipping builds of ‘tools’
+=== Skipping builds of ‘tools’
 
 Some packages only ever get run, and never linked against; we call these
 packages ‘tools’. There is no need to make a toolchain build of tools,
@@ -189,13 +189,14 @@ native anyway (in order to run). Not building tools has the nice
 advantage of avoiding many circular dependencies---many tools depend on
 each other to build, e.g. doxygen has a circular dependency with cmake.
 
-### Arch depiction of dependencies & build order
+=== Arch depiction of dependencies & build order
 Arch PKGBUILDs describe two kinds of dependency relationships, as
-specified in the [man][pkgbuild-man]:
+specified in the
+https://www.archlinux.org/pacman/PKGBUILD.5.html[man]:
 
-* depends---packages that this package depends on to run
-* makedepends---packages that this package depends on to build but which
-  are not needed at runtime.
+* `depends`---packages that this package depends on to run
+* `makedepends`---packages that this package depends on to build but
+  which are not needed at runtime.
 
 Note that packages that are needed both at build and run-time are
 specified as `depends` and not as `makedepends`. This implies that, when
@@ -204,11 +205,13 @@ and `makedepends` arrays of a package before building the package
 itself.
 
 
-### Package creation
+=== Package creation
 
 After creating a hybrid package, the final metadata needs to be
 generated in order for the resulting tarball to be a true Arch Linux
-package. [This page][creating-packs] notes that several dot-files are
+package.
+https://wiki.archlinux.org/index.php/Creating_packages[This page]
+notes that several dot-files are
 present in Arch Linux packages. The `.PKGINFO` file is not
 toolchain-specific, and thus can be copied from the vanilla or toolchain
 package into the hybrid package. However, the `.MTREE` file contains
@@ -218,28 +221,28 @@ install a package if the `.MTREE` is malformed.
 For posterity, here is the procedure for creating a package once all the
 files (vanilla and toolchain) are in place (including the `.PKGINFO`).
 
-1. cd into the top-level directory where package files are
-1. Generate a .MTREE file:
+. cd into the top-level directory where package files are
+. Generate a .MTREE file:
++
+   bsdtar -czf .MTREE --format=mtree --options=’!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link’ * .*
 
-        bsdtar -czf .MTREE --format=mtree --options=’!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link’ * .*
+. Tar up all the files:
++
+   bsdtar -cf - * .* | xz -c -z > pkg_name.pkg.tar.xz
 
-1. Tar up all the files:
+. Check that you have the directory structure correct---this command
+  should return 0:
++
+   bsdtar -tqf pkg_name.pkg.tar.xz .PKGINFO >/dev/null 2>&1
 
-        bsdtar -cf - * .* | xz -c -z > pkg_name.pkg.tar.xz
+. Add the package to one of the local repositories, ready to be
+  installed for future builds.
++
+   repo-add /package_repo/tuscan.db.tar.xz pkg_name.pkg.tar.xz
 
-1. Check that you have the directory structure correct---this command
-   should return 0:
 
-        bsdtar -tqf pkg_name.pkg.tar.xz .PKGINFO >/dev/null 2>&1
+(Information from
+https://lists.archlinux.org/pipermail/arch-general/2015-April/039015.html[this
+thread]
+and reading the Arch Linux scripts repo-add and makepkg).
 
-1. Add the package to one of the local repositories, ready to be
-   installed for future builds.
-
-        repo-add /package_repo/tuscan.db.tar.xz pkg_name.pkg.tar.xz
-
-   (Information from [here][mtree-thread] and reading the Arch Linux
-   scripts repo-add and makepkg).
-
-[pkgbuild-man]: https://www.archlinux.org/pacman/PKGBUILD.5.html
-[creating-packs]: https://wiki.archlinux.org/index.php/Creating_packages
-[mtree-thread]: https://lists.archlinux.org/pipermail/arch-general/2015-April/039015.html
