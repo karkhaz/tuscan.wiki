@@ -50,6 +50,59 @@ which can be built from source using the
 https://wiki.archlinux.org/index.php/Arch_Build_System[Arch Build
 System] (ABS).
 
+=== Reproducible & Repeatability
+
+It is very important that Tuscan is:
+
+* Reproducible: it should be easy to distribute the input data to Tuscan so that others
+can reproduce the exact results. Note that Arch Linux is a _rolling-release_ distribution,
+which means that there are no 'version numbers'; we cannot simply claim to have run Tuscan
+on Arch version 42 to help others reproduce the results.
+
+* Repeatable: it should be possible to repeat the experiment on future input data, i.e. an
+updated set of Arch Linux packages. We do not want to constrain others to using the exact
+set of packages that we have used.
+
+A complicating factor is that Arch Linux do not archive the sources that are used for building
+the official binaries.
+
+* The sources for the Arch Linux binary of a particular version can be obtained by running
+`makepkg --nobuild` using the `PKGBUILD` for that particular version. To our knowledge, there
+does not exist an easy way to obtain the `PKGBUILD` for an arbitrary version of a package. We
+thus conclude that we must obtain the latest `PKGBUILD`s using the Arch `abs` tool. In order to
+obtain the actual sources (after obtaining the `PKGBUILD`s), we must then proceed to run `makepkg
+--nobuild` on each of the `PKGBUILD`s individually. This downloads the source from upstream
+(not from Arch) and then applies any Arch patches.
+
+* On the other hand, binaries of every version of every package are archived at the
+(Arch Archive)[https://archive.archlinux.org/packages/.all/] (that page cannot be viewed
+in a web browser, as it is too large).
+
+These two factors mean that the version numbers of the _binaries_ that we download are constrained
+by the version numbers of the _sources_ that are returned by a run of `abs`.
+
+In order to realise the goals of Reproduciblity and Repeatability, as well as downloading sources
+and binaries that are in sync with each other and with the installed software on the base container
+that we run Tuscan on, we run a stage that does 3 tasks:
+. Syncs the package database and downloads the latest `base` and `base-devel` packages. The stage is
+then _committed_ on the user's filesystem, so that all other stages can be based on that image in
+order to use packages with those version numbers exclusively. The committed image can also be
+distributed to others.
+. Runs `abs` to sync the `PKGBUILD` tree, and then download the sources for every `PKGBUILD`. These
+sources get downloaded into a directory mount, which is then used for all future experiments, and
+can be tarballed and distributed to others.
+. When the `PKGBUILD`s have been obtained, they are parsed to obtain the version number of their package;
+the binaries for the current package version are then downloaded. This could be done using `pacman -Su
+--download-only $PACKAGE_NAME` if the version numbers match the database (they should!), or else using the
+Arch Archive. These binaries are downloaded into a directory mount, which is then used for all future
+experiments, and can be tarballed and distributed to others.
+
+This stage is only run once on a user's machine (unless they delete the directory mounts and base image),
+so that every run of Tuscan gives the same results. If the user wishes to re-run the experiment with
+newer data, they merely need to remove the image and unlink the sources and binaries directories and
+run Tuscan again.
+
+
 === Arch Linux container
 
 Our stages run in containers based on a standard Arch Linux image. The
