@@ -50,7 +50,7 @@ which can be built from source using the
 https://wiki.archlinux.org/index.php/Arch_Build_System[Arch Build
 System] (ABS).
 
-=== Reproducible & Repeatability
+=== Reproducibility & Repeatability
 
 It is very important that Tuscan is:
 
