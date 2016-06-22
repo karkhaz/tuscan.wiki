@@ -75,7 +75,7 @@ obtain the actual sources (after obtaining the `PKGBUILD` s), we must then proce
 (not from Arch) and then applies any Arch patches.
 
 * On the other hand, binaries of every version of every package are archived at the
-(Arch Archive)[https://archive.archlinux.org/packages/.all/] (that page cannot be viewed
+https://archive.archlinux.org/packages/.all/[Arch Archive] (that page cannot be viewed
 in a web browser, as it is too large).
 
 These two factors mean that the version numbers of the _binaries_ that we download are constrained
