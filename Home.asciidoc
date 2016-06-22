@@ -69,9 +69,9 @@ the official binaries.
 * The sources for the Arch Linux binary of a particular version can be obtained by running
 `makepkg --nobuild` using the `PKGBUILD` for that particular version. To our knowledge, there
 does not exist an easy way to obtain the `PKGBUILD` for an arbitrary version of a package. We
-thus conclude that we must obtain the latest `PKGBUILD`s using the Arch `abs` tool. In order to
-obtain the actual sources (after obtaining the `PKGBUILD`s), we must then proceed to run `makepkg
---nobuild` on each of the `PKGBUILD`s individually. This downloads the source from upstream
+thus conclude that we must obtain the latest `PKGBUILD` s using the Arch `abs` tool. In order to
+obtain the actual sources (after obtaining the `PKGBUILD` s), we must then proceed to run `makepkg
+--nobuild` on each of the `PKGBUILD` s individually. This downloads the source from upstream
 (not from Arch) and then applies any Arch patches.
 
 * On the other hand, binaries of every version of every package are archived at the
