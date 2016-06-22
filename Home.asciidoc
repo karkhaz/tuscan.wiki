@@ -84,6 +84,7 @@ by the version numbers of the _sources_ that are returned by a run of `abs`.
 In order to realise the goals of Reproduciblity and Repeatability, as well as downloading sources
 and binaries that are in sync with each other and with the installed software on the base container
 that we run Tuscan on, we run a stage that does 3 tasks:
+
 . Syncs the package database and downloads the latest `base` and `base-devel` packages. The stage is
 then _committed_ on the user's filesystem, so that all other stages can be based on that image in
 order to use packages with those version numbers exclusively. The committed image can also be
