@@ -92,7 +92,7 @@ distributed to others.
 . Runs `abs` to sync the `PKGBUILD` tree, and then download the sources for every `PKGBUILD`. These
 sources get downloaded into a directory mount, which is then used for all future experiments, and
 can be tarballed and distributed to others.
-. When the `PKGBUILD`s have been obtained, they are parsed to obtain the version number of their package;
+. When the `PKGBUILD` s have been obtained, they are parsed to obtain the version number of their package;
 the binaries for the current package version are then downloaded. This could be done using `pacman -Su
 --download-only $PACKAGE_NAME` if the version numbers match the database (they should!), or else using the
 Arch Archive. These binaries are downloaded into a directory mount, which is then used for all future
