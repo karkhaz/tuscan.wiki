@@ -101,7 +101,8 @@ experiments, and can be tarballed and distributed to others.
 This stage is only run once on a user's machine (unless they delete the directory mounts and base image),
 so that every run of Tuscan gives the same results. If the user wishes to re-run the experiment with
 newer data, they merely need to remove the image and unlink the sources and binaries directories and
-run Tuscan again.
+run Tuscan again. Once that stage is complete, the `/etc/pacman.conf` is re-written so that no remote
+repositories ever need to be queried again; all packages should come exclusively from the local database.
 
 
 === Arch Linux container
